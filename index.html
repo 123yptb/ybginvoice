@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Creator App</title>
+    <meta name="description" content="A premium billing invoice creator">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Company Registration Modal -->
+    <div id="registration-modal" class="device-modal hidden">
+        <div class="device-modal-content"
+            style="max-width: 480px; text-align: left; padding: 32px; position: relative;">
+            <button id="close-profile-btn" type="button" class="btn-icon"
+                style="position: absolute; top: 16px; right: 16px; display: none; background: transparent; border: none; cursor: pointer;">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-header" style="margin-bottom: 24px;">
+                <h2 id="profile-modal-title" style="font-size: 24px;">Welcome to Invoice Creator</h2>
+                <p id="profile-modal-desc" style="margin-bottom: 0;">Let's set up your company profile to get started.
+                </p>
+            </div>
+            <form id="registration-form" style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="input-group">
+                    <label>Company Logo</label>
+                    <div class="logo-upload-container">
+                        <input type="file" id="reg-company-logo" accept="image/*" class="logo-input-hidden">
+                        <div id="reg-logo-preview" class="logo-preview-box">
+                            <i data-lucide="image"></i>
+                            <span>Upload Logo</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Company Name *</label>
+                    <input type="text" id="reg-company-name" required placeholder="e.g. Acme Corp">
+                </div>
+                <div class="row-split" style="gap: 12px;">
+                    <div class="input-group">
+                        <label>Email (Gmail) *</label>
+                        <input type="email" id="reg-email" required placeholder="hello@gmail.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Phone Number *</label>
+                        <input type="tel" id="reg-phone" required placeholder="+1 234 567 890">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Company Address *</label>
+                    <textarea id="reg-address" required rows="2" placeholder="123 Main St, City, Country"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>Your Username *</label>
+                    <input type="text" id="reg-username" required placeholder="Choosing a unique username">
+                </div>
+                <button type="submit" id="profile-submit-btn" class="btn btn-primary"
+                    style="margin-top: 8px; width: 100%;">
+                    Complete Registration <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Mobile Nav Bar (Visible only on mobile/tablet view) -->
+    <nav class="mobile-nav no-print" id="mobile-nav">
+        <button class="nav-btn active" data-view="editor">
+            <i data-lucide="edit-3"></i> Editor
+        </button>
+        <button class="nav-btn" data-view="preview">
+            <i data-lucide="eye"></i> Preview
+        </button>
+    </nav>
+
+    <div class="app-layout" id="app-layout">
+        <aside class="editor-sidebar no-print">
+            <header class="sidebar-header">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h1>Invoice Creator</h1>
+                        <p>Generate beautiful invoices instantly</p>
+                        <button type="button" id="edit-profile-btn" class="btn btn-secondary"
+                            style="margin-top: 12px; font-size: 11px; padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+                            <i data-lucide="user-cog" style="width: 14px; height: 14px;"></i> Edit Profile
+                        </button>
+                    </div>
+                    <div class="auth-buttons" style="display: flex; flex-direction: column; gap: 8px;">
+                        <button id="authorize_button" class="btn btn-primary"
+                            style="font-size: 11px; padding: 6px 10px;">Sign in with Google</button>
+                        <button id="signout_button" class="btn btn-secondary text-danger"
+                            style="font-size: 11px; padding: 6px 10px;">Sign out</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Pre-Form Drive Invoices List (Hidden until Auth) -->
+            <div id="drive-invoices-panel"
+                style="display: none; padding: 16px 24px; background: #e0e7ff; border-bottom: 1px solid var(--border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h3 style="font-size: 13px; color: var(--primary);">Your Google Drive Invoices</h3>
+                    <button class="btn btn-secondary" id="new-invoice-btn" style="padding: 4px 8px; font-size: 11px;"><i
+                            data-lucide="plus" style="width: 12px; height: 12px;"></i> New</button>
+                </div>
+                <div id="drive-invoices-list"
+                    style="display: flex; flex-direction: column; gap: 8px; max-height: 150px; overflow-y: auto;">
+                    <div style="font-size: 12px; color: var(--text-muted);">Loading invoices...</div>
+                </div>
+            </div>
+
+            <form id="invoice-form" class="editor-form">
+                <section class="form-section">
+                    <h2><i data-lucide="building"></i> Your Company</h2>
+                    <div class="input-group">
+                        <label>Company Logo</label>
+                        <div class="logo-upload-container">
+                            <input type="file" id="company-logo-input" accept="image/*" class="logo-input-hidden">
+                            <div id="editor-logo-preview" class="logo-preview-box">
+                                <i data-lucide="image"></i>
+                                <span>Upload Logo</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Company Name</label>
+                        <input type="text" id="companyName" data-sync="company-name" placeholder="e.g. Acme Corp">
+                    </div>
+                    <div class="input-group">
+                        <label>Address & Details</label>
+                        <textarea id="companyDetails" data-sync="company-details" rows="3"
+                            placeholder="e.g. 123 Main St, City, Country"></textarea>
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2><i data-lucide="file-text"></i> Document Info</h2>
+                    <div class="input-group">
+                        <label>Document Type</label>
+                        <select id="documentType">
+                            <option value="Invoice">Invoice</option>
+                            <option value="Receipt">Receipt</option>
+                        </select>
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2><i data-lucide="user"></i> Bill To</h2>
+                    <div class="input-group">
+                        <label>Client Name</label>
+                        <input type="text" id="clientName" data-sync="client-name" placeholder="e.g. Globex Inc">
+                    </div>
+                    <div class="input-group">
+                        <label>Client Address</label>
+                        <textarea id="clientDetails" data-sync="client-details" rows="3"
+                            placeholder="e.g. 456 Market St, City"></textarea>
+                    </div>
+                </section>
+
+                <section class="form-section row-split">
+                    <div class="input-group">
+                        <label>Invoice No.</label>
+                        <input type="text" id="invoiceNumber" data-sync="invoice-number" value="INV-001">
+                    </div>
+                    <div class="input-group">
+                        <label>Date</label>
+                        <input type="date" id="invoiceDate" data-sync="invoice-date">
+                    </div>
+                    <div class="input-group" style="grid-column: span 2">
+                        <label>Due Date</label>
+                        <input type="date" id="dueDate" data-sync="due-date">
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2><i data-lucide="list"></i> Items</h2>
+                    <div id="items-container" class="items-list"></div>
+                    <button type="button" id="add-item-btn" class="btn btn-secondary">
+                        <i data-lucide="plus"></i> Add Item
+                    </button>
+                </section>
+
+                <section class="form-section row-split receipt-only">
+                    <h2><i data-lucide="wallet"></i> Payment Info</h2>
+                    <div class="input-group">
+                        <label>Cash Received</label>
+                        <input type="number" id="cashReceived" value="0" min="0" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>Transaction ID</label>
+                        <input type="text" id="transactionId" data-sync="transaction-id" placeholder="e.g. CICAgID">
+                    </div>
+                    <div class="input-group">
+                        <label>Change Due</label>
+                        <input type="number" id="changeDue" value="0" readonly
+                            style="background: #f1f5f9; cursor: not-allowed;">
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <div class="input-group" style="grid-column: span 2">
+                        <label>Currency</label>
+                        <select id="currencySymbol">
+                            <option value="$">USD ($)</option>
+                            <option value="€">EUR (€)</option>
+                            <option value="£">GBP (£)</option>
+                            <option value="₹" selected>INR (₹)</option>
+                        </select>
+                    </div>
+                </section>
+
+                <section class="form-section row-split">
+                    <h2><i data-lucide="percent"></i> Tax & Discount</h2>
+                    <div class="input-group">
+                        <label>Tax Rate (%)</label>
+                        <input type="number" id="taxRate" value="0" min="0" step="0.1">
+                    </div>
+                    <div class="input-group">
+                        <label>Discount</label>
+                        <div style="display: flex; gap: 4px;">
+                            <input type="number" id="discountRate" value="0" min="0" step="0.1" style="flex: 1;">
+                            <select id="discountType" style="width: 70px; padding: 12px 8px;">
+                                <option value="percent">%</option>
+                                <option value="fixed">Fixed</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section" style="padding-bottom: 24px;">
+                    <h2><i data-lucide="file-text"></i> Additional Info</h2>
+                    <div class="input-group">
+                        <label>Notes / Terms</label>
+                        <textarea id="notes" data-sync="invoice-notes" rows="3"
+                            placeholder="Thank you for your business!"></textarea>
+                    </div>
+                </section>
+            </form>
+        </aside>
+
+        <main class="preview-panel">
+            <div class="preview-toolbar no-print">
+                <button type="button" id="print-btn" class="btn btn-primary">
+                    <i data-lucide="printer"></i> Print / Download PDF
+                </button>
+            </div>
+
+            <div class="invoice-wrapper">
+                <article class="invoice-a4" id="invoice-preview">
+                    <!-- Standard Invoice/Receipt Content -->
+                    <div class="standard-preview-content">
+                        <header class="invoice-header">
+                            <div class="header-logo-container hidden" id="preview-logo-container">
+                                <img id="preview-logo" src="" alt="Company Logo">
+                            </div>
+                            <div class="header-content">
+                                <div class="inc-title">
+                                    <h1 id="preview-document-type">INVOICE</h1>
+                                </div>
+                                <div class="inc-company-info">
+                                    <h2 id="preview-company-name" class="placeholder">Acme Corp</h2>
+                                    <p id="preview-company-details" class="placeholder">123 Main St, City,
+                                        Country<br>hello@acmecorp.com</p>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div class="invoice-meta-row">
+                            <div class="inc-bill-to">
+                                <h3>Billed To:</h3>
+                                <h4 id="preview-client-name" class="placeholder">Globex Inc</h4>
+                                <p id="preview-client-details" class="placeholder">456 Market St, City, Country</p>
+                            </div>
+                            <div class="stamp-container">
+                                <div id="receipt-stamp" class="paid-stamp">PAID</div>
+                            </div>
+                            <div class="inc-details">
+                                <div class="detail-row">
+                                    <span>Invoice No:</span>
+                                    <strong id="preview-invoice-number">INV-001</strong>
+                                </div>
+                                <div class="detail-row">
+                                    <span>Date:</span>
+                                    <strong id="preview-invoice-date">-</strong>
+                                </div>
+                                <div class="detail-row receipt-only">
+                                    <span>Time:</span>
+                                    <strong id="preview-invoice-time">-</strong>
+                                </div>
+                                <div class="detail-row invoice-only">
+                                    <span>Due Date:</span>
+                                    <strong id="preview-due-date">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <table class="invoice-table">
+                            <thead class="invoice-only">
+                                <tr>
+                                    <th class="col-desc">Description</th>
+                                    <th class="col-qty">Qty</th>
+                                    <th class="col-price">Price</th>
+                                    <th class="col-total">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="preview-items-body"></tbody>
+                        </table>
+
+                        <div class="invoice-summary">
+                            <div class="summary-totals">
+                                <div class="total-row" id="preview-subtotal-row">
+                                    <span>Subtotal:</span>
+                                    <span id="preview-subtotal">$0.00</span>
+                                </div>
+                                <div class="total-row discount-row" style="display: none;" id="preview-discount-row">
+                                    <span>Discount (<span id="preview-discount-label">0</span>%):</span>
+                                    <span id="preview-discount-amount">-$0.00</span>
+                                </div>
+                                <div class="total-row tax-row" style="display: none;" id="preview-tax-row">
+                                    <span>Tax (<span id="preview-tax-label">0</span>%):</span>
+                                    <span id="preview-tax-amount">$0.00</span>
+                                </div>
+                                <div class="total-row grand-total" id="preview-total-row">
+                                    <span>Total:</span>
+                                    <span id="preview-total">$0.00</span>
+                                </div>
+                                <div class="total-row receipt-only highlight-row" id="preview-cash-row">
+                                    <span>Cash Received:</span>
+                                    <span id="preview-cash-amount">$0.00</span>
+                                </div>
+                                <div class="total-row receipt-only" id="preview-change-row">
+                                    <span>Change Due:</span>
+                                    <span id="preview-change-amount">$0.00</span>
+                                </div>
+                                <div class="total-row receipt-only" id="preview-transaction-row">
+                                    <span>Txn ID:</span>
+                                    <span id="preview-transaction-id">-</span>
+                                </div>
+                            </div>
+                            <div class="summary-notes">
+                                <h3>Notes:</h3>
+                                <p id="preview-invoice-notes">Thank you for your business!</p>
+                            </div>
+                        </div>
+
+                        <div class="receipt-footer receipt-only">
+                            <div class="barcode-area">
+                                <div class="barcode-line"></div>
+                                <div class="barcode-line" style="width: 1px;"></div>
+                                <div class="barcode-line" style="width: 3px;"></div>
+                                <div class="barcode-line"></div>
+                                <div class="barcode-line" style="width: 1px;"></div>
+                                <div class="barcode-line"></div>
+                                <div class="barcode-line" style="width: 2px;"></div>
+                                <div class="barcode-line"></div>
+                                <div class="barcode-line" style="width: 4px;"></div>
+                                <div class="barcode-line"></div>
+                                <div class="barcode-line" style="width: 1px;"></div>
+                                <div class="barcode-line"></div>
+                                <div class="barcode-line" style="width: 2px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </main>
+    </div>
+
+    <template id="item-editor-template">
+        <div class="item-editor-row">
+            <div class="item-main-inputs">
+                <input type="text" class="item-desc" placeholder="Item description" required>
+                <button type="button" class="btn-icon text-danger remove-item-btn" title="Remove Item">
+                    <i data-lucide="trash-2"></i>
+                </button>
+            </div>
+            <div class="item-sub-inputs">
+                <div class="input-group">
+                    <label>Qty</label>
+                    <input type="number" class="item-qty" value="1" min="1">
+                </div>
+                <div class="input-group">
+                    <label>Unit</label>
+                    <input type="text" class="item-unit" value="pcs" placeholder="pcs, kg...">
+                </div>
+                <div class="input-group">
+                    <label>Price</label>
+                    <input type="number" class="item-price" value="0.00" min="0" step="0.01">
+                </div>
+                <div class="item-line-total">
+                    <label>Total</label>
+                    <span class="calc-total">$0.00</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="item-preview-template">
+        <tr>
+            <td class="col-desc prev-desc">Item Description</td>
+            <td class="col-qty prev-qty">1</td>
+            <td class="col-price prev-price">$0.00</td>
+            <td class="col-total prev-total">$0.00</td>
+        </tr>
+    </template>
+
+    <!-- Google API Scripts -->
+    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+
+    <!-- App Scripts -->
+    <script src="auth.js"></script>
+    <script src="drive-api.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
